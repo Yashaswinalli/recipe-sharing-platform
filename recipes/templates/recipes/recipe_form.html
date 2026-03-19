@@ -1,0 +1,163 @@
+{% extends 'recipes/base.html' %}
+{% block title %}{{ action }} Recipe — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .form-page { padding: 3rem 0; }
+  .form-page h1 { font-family: 'Playfair Display', serif; font-size: 34px; margin-bottom: 0.5rem; }
+  .form-card { background: rgba(26,18,8,0.6); border: 0.5px solid rgba(212,164,76,0.12); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; }
+  .form-section-title { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 1.2rem; color: #d4a44c; }
+  .formset-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.8rem; align-items: end; margin-bottom: 0.8rem; }
+  .formset-row-step { display: grid; grid-template-columns: 60px 1fr auto; gap: 0.8rem; align-items: start; margin-bottom: 0.8rem; }
+  .del-btn { padding: 10px 12px; background: rgba(235,87,87,0.1); border: 0.5px solid rgba(235,87,87,0.3); color: #eb5757; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .hidden { display: none; }
+  .img-preview { max-width: 200px; border-radius: 10px; margin-top: 0.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-sm">
+  <div class="form-page">
+    <h1>{{ action }} Recipe</h1>
+    <p class="text-muted mb-3">Fill in all the details to share your culinary creation.</p>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- Basic Info -->
+      <div class="form-card">
+        <p class="form-section-title">Basic Info</p>
+        <div class="form-group">
+          <label class="form-label">Recipe Title *</label>
+          <input type="text" name="title" value="{{ form.title.value|default:'' }}" class="form-control" placeholder="e.g. Grandma's Lasagne" required/>
+          {% if form.title.errors %}<p class="form-error">{{ form.title.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-control">
+              <option value="">— Select —</option>
+              {% for cat in form.category.field.queryset %}
+              <option value="{{ cat.pk }}" {% if form.category.value == cat.pk|stringformat:'s' %}selected{% endif %}>{{ cat.emoji }} {{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Difficulty</label>
+            <select name="difficulty" class="form-control">
+              <option value="easy" {% if form.difficulty.value == 'easy' %}selected{% endif %}>Easy</option>
+              <option value="medium" {% if form.difficulty.value == 'medium' %}selected{% endif %}>Medium</option>
+              <option value="advanced" {% if form.difficulty.value == 'advanced' %}selected{% endif %}>Advanced</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <textarea name="description" class="form-control" rows="4" placeholder="Describe your recipe, the flavours, the occasion...">{{ form.description.value|default:'' }}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Prep Time (mins) *</label>
+            <input type="number" name="prep_time" value="{{ form.prep_time.value|default:'' }}" class="form-control" min="1" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cook Time (mins) *</label>
+            <input type="number" name="cook_time" value="{{ form.cook_time.value|default:'' }}" class="form-control" min="1" required/>
+          </div>
+        </div>
+        <div class="form-group" style="max-width:150px;">
+          <label class="form-label">Servings</label>
+          <input type="number" name="servings" value="{{ form.servings.value|default:'4' }}" class="form-control" min="1"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Photo</label>
+          <input type="file" name="image" class="form-control" accept="image/*" onchange="previewImg(this)"/>
+          {% if form.instance.image %}<img src="{{ form.instance.image.url }}" class="img-preview"/>{% endif %}
+          <img id="preview" class="img-preview" style="display:none;"/>
+        </div>
+        <div class="flex gap-2">
+          <div class="form-check">
+            <input type="checkbox" name="is_vegan" id="vegan" {% if form.is_vegan.value %}checked{% endif %}/>
+            <label for="vegan">🌱 Vegan</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" name="is_vegetarian" id="veg" {% if form.is_vegetarian.value %}checked{% endif %}/>
+            <label for="veg">🥦 Vegetarian</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ingredients -->
+      <div class="form-card">
+        <p class="form-section-title">Ingredients</p>
+        {{ ingredient_formset.management_form }}
+        {% for f in ingredient_formset %}
+        <div class="formset-row ingredient-row">
+          <div>
+            <label class="form-label">Quantity</label>
+            <input type="text" name="{{ f.quantity.html_name }}" value="{{ f.quantity.value|default:'' }}" class="form-control" placeholder="e.g. 2"/>
+          </div>
+          <div>
+            <label class="form-label">Unit</label>
+            <input type="text" name="{{ f.unit.html_name }}" value="{{ f.unit.value|default:'' }}" class="form-control" placeholder="e.g. cups"/>
+          </div>
+          <div>
+            <label class="form-label">Ingredient name</label>
+            <input type="text" name="{{ f.name.html_name }}" value="{{ f.name.value|default:'' }}" class="form-control" placeholder="e.g. All-purpose flour"/>
+          </div>
+          <div>
+            <label class="form-label" style="visibility:hidden;">Del</label>
+            {% if f.instance.pk %}<div class="form-check"><input type="checkbox" name="{{ f.DELETE.html_name }}" class="del-check"/><label style="font-size:12px;color:#eb5757;">Delete</label></div>{% endif %}
+            <input type="hidden" name="{{ f.id.html_name }}" value="{{ f.instance.pk|default:'' }}"/>
+            <input type="hidden" name="{{ f.order.html_name }}" value="{{ forloop.counter }}"/>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Steps -->
+      <div class="form-card">
+        <p class="form-section-title">Instructions</p>
+        {{ step_formset.management_form }}
+        {% for f in step_formset %}
+        <div class="formset-row-step">
+          <div>
+            <label class="form-label">Step #</label>
+            <input type="number" name="{{ f.order.html_name }}" value="{{ f.order.value|default:forloop.counter }}" class="form-control" min="1"/>
+          </div>
+          <div>
+            <label class="form-label">Instruction</label>
+            <textarea name="{{ f.instruction.html_name }}" class="form-control" rows="3" placeholder="Describe this step...">{{ f.instruction.value|default:'' }}</textarea>
+            <input type="text" name="{{ f.tip.html_name }}" value="{{ f.tip.value|default:'' }}" class="form-control mt-1" placeholder="Optional tip for this step..."/>
+          </div>
+          <div>
+            {% if f.instance.pk %}<div class="form-check mt-2"><input type="checkbox" name="{{ f.DELETE.html_name }}"/><label style="font-size:12px;color:#eb5757;">Delete</label></div>{% endif %}
+            <input type="hidden" name="{{ f.id.html_name }}" value="{{ f.instance.pk|default:'' }}"/>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="flex gap-2 mt-3">
+        <button type="submit" class="btn btn-gold" style="font-size:15px;padding:12px 32px;">{{ action }} Recipe</button>
+        <a href="{% if recipe %}{{ recipe.get_absolute_url }}{% else %}{% url 'home' %}{% endif %}" class="btn btn-ghost" style="font-size:15px;padding:12px 24px;">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImg(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById('preview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

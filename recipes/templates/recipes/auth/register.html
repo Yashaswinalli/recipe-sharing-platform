@@ -1,0 +1,57 @@
+{% extends 'recipes/base.html' %}
+{% block title %}Join RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .auth-wrap { min-height: 80vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+  .auth-box { width: 100%; max-width: 480px; }
+  .auth-box h1 { font-family: 'Playfair Display', serif; font-size: 32px; margin-bottom: 0.4rem; }
+  .auth-box p { color: rgba(240,232,214,0.5); font-size: 14px; margin-bottom: 2rem; }
+  .auth-card { background: rgba(26,18,8,0.7); border: 0.5px solid rgba(212,164,76,0.15); border-radius: 16px; padding: 2rem; }
+  .auth-footer { text-align: center; margin-top: 1.2rem; font-size: 13px; color: rgba(240,232,214,0.4); }
+  .auth-footer a { color: #d4a44c; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-box">
+    <h1>Join RecipeLab</h1>
+    <p>Create your free account and start sharing recipes</p>
+    <div class="auth-card">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First name</label>
+            <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="form-control" placeholder="First name"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last name</label>
+            <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="form-control" placeholder="Last name"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username *</label>
+          <input type="text" name="username" value="{{ form.username.value|default:'' }}" class="form-control" placeholder="Choose a username" required/>
+          {% if form.username.errors %}<p class="form-error">{{ form.username.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input type="email" name="email" value="{{ form.email.value|default:'' }}" class="form-control" placeholder="Your email" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <input type="password" name="password1" class="form-control" placeholder="Create a strong password" required/>
+          {% if form.password1.errors %}<p class="form-error">{{ form.password1.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password *</label>
+          <input type="password" name="password2" class="form-control" placeholder="Repeat password" required/>
+          {% if form.password2.errors %}<p class="form-error">{{ form.password2.errors.0 }}</p>{% endif %}
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%;font-size:15px;padding:12px;">Create Account</button>
+      </form>
+    </div>
+    <div class="auth-footer">Already have an account? <a href="{% url 'login' %}">Log in</a></div>
+  </div>
+</div>
+{% endblock %}

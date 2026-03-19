@@ -1,0 +1,153 @@
+{% extends 'recipes/base.html' %}
+{% block title %}{{ profile_user.username }} — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .profile-hero { padding: 3rem 0 2rem; }
+  .profile-top { display: flex; align-items: flex-start; gap: 2rem; margin-bottom: 2rem; flex-wrap: wrap; }
+  .profile-avatar { width: 100px; height: 100px; border-radius: 50%; background: rgba(212,164,76,0.12); border: 2px solid rgba(212,164,76,0.4); display: flex; align-items: center; justify-content: center; font-size: 40px; flex-shrink: 0; overflow: hidden; }
+  .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-name { font-family: 'Playfair Display', serif; font-size: 30px; margin-bottom: 0.3rem; }
+  .profile-bio { font-size: 14px; color: rgba(240,232,214,0.6); line-height: 1.6; margin-bottom: 0.8rem; max-width: 500px; }
+  .profile-meta { display: flex; gap: 1.5rem; font-size: 13px; color: rgba(240,232,214,0.4); flex-wrap: wrap; }
+  .profile-meta strong { color: #d4a44c; font-weight: 500; }
+  .profile-actions { display: flex; gap: 0.8rem; margin-top: 1rem; flex-wrap: wrap; }
+  .stat-cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 2.5rem; }
+  @media(max-width:700px){ .stat-cards{grid-template-columns:1fr 1fr;} }
+  .stat-card { background: rgba(26,18,8,0.6); border: 0.5px solid rgba(212,164,76,0.12); border-radius: 12px; padding: 1.2rem; text-align: center; }
+  .stat-card .num { font-family: 'Playfair Display', serif; font-size: 26px; color: #d4a44c; display: block; }
+  .stat-card .lbl { font-size: 12px; color: rgba(240,232,214,0.4); margin-top: 3px; }
+  .card { position: relative; }
+  .card-badge { position: absolute; top: 10px; right: 10px; }
+  .empty-state { text-align: center; padding: 3rem 0; color: rgba(240,232,214,0.4); }
+  .empty-state div { font-size: 50px; margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="profile-hero">
+
+    <div class="profile-top">
+      <div class="profile-avatar">
+        {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="{{ profile_user.username }}"/>
+        {% else %}
+          👨‍🍳
+        {% endif %}
+      </div>
+      <div style="flex:1;">
+        <h1 class="profile-name">
+          {{ profile_user.get_full_name|default:profile_user.username }}
+        </h1>
+        <p style="font-size:13px;color:rgba(212,164,76,0.8);margin-bottom:0.5rem;">@{{ profile_user.username }}</p>
+        {% if profile.bio %}
+          <p class="profile-bio">{{ profile.bio }}</p>
+        {% endif %}
+        <div class="profile-meta">
+          {% if profile.location %}<span>📍 {{ profile.location }}</span>{% endif %}
+          {% if profile.website %}<span>🔗 <a href="{{ profile.website }}" target="_blank" style="color:#d4a44c;">{{ profile.website }}</a></span>{% endif %}
+          <span>Joined {{ profile_user.date_joined|date:"M Y" }}</span>
+        </div>
+        <div class="profile-actions">
+          {% if user == profile_user %}
+            <a href="{% url 'profile_edit' %}" class="btn btn-ghost" style="font-size:13px;padding:8px 18px;">✏️ Edit Profile</a>
+            <a href="{% url 'recipe_create' %}" class="btn btn-gold" style="font-size:13px;padding:8px 18px;">+ New Recipe</a>
+          {% elif user.is_authenticated %}
+            <button id="follow-btn" class="btn {% if is_following %}btn-ghost{% else %}btn-gold{% endif %}"
+              style="font-size:13px;padding:8px 20px;"
+              onclick="toggleFollow('{{ profile_user.username }}')">
+              {% if is_following %}Unfollow{% else %}Follow{% endif %}
+            </button>
+          {% else %}
+            <a href="{% url 'login' %}" class="btn btn-gold" style="font-size:13px;padding:8px 20px;">Follow</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-cards">
+      <div class="stat-card">
+        <span class="num">{{ profile.recipe_count }}</span>
+        <div class="lbl">Recipes</div>
+      </div>
+      <div class="stat-card">
+        <span class="num" id="follower-count">{{ profile.follower_count }}</span>
+        <div class="lbl">Followers</div>
+      </div>
+      <div class="stat-card">
+        <span class="num">{{ profile_user.reviews.count }}</span>
+        <div class="lbl">Reviews given</div>
+      </div>
+      <div class="stat-card">
+        <span class="num">
+          {% with total=0 %}
+            {% for r in recipes %}{% with total=total|add:r.like_count %}{% endwith %}{% endfor %}
+            {{ recipes|length }}
+          {% endwith %}
+        </span>
+        <div class="lbl">Recipes shared</div>
+      </div>
+    </div>
+
+    <!-- Recipes -->
+    <div class="section-header">
+      <div class="section-title">
+        {% if user == profile_user %}My Recipes{% else %}{{ profile_user.username }}'s Recipes{% endif %}
+      </div>
+    </div>
+
+    {% if recipes %}
+    <div class="recipe-grid">
+      {% for recipe in recipes %}
+      <a href="{{ recipe.get_absolute_url }}" class="card">
+        {% if recipe.image %}
+          <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="card-img" style="object-fit:cover;"/>
+        {% else %}
+          <div class="card-img">🍽️</div>
+        {% endif %}
+        <span class="badge badge-gold card-badge">{{ recipe.get_difficulty_display }}</span>
+        <div class="card-body">
+          {% if recipe.category %}<div class="card-tag">{{ recipe.category.emoji }} {{ recipe.category.name }}</div>{% endif %}
+          <div class="card-title">{{ recipe.title }}</div>
+          <div class="card-meta">
+            <span>⏱ {{ recipe.total_time }} min</span>
+            <span>★ {{ recipe.avg_rating }}</span>
+            <span>❤ {{ recipe.like_count }}</span>
+          </div>
+          <div style="font-size:11px;color:rgba(240,232,214,0.3);margin-top:6px;">{{ recipe.created_at|date:"M d, Y" }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div>🍳</div>
+      <p>No recipes shared yet.</p>
+      {% if user == profile_user %}
+      <a href="{% url 'recipe_create' %}" class="btn btn-gold mt-3" style="display:inline-block;">Share your first recipe</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrf = '{{ csrf_token }}';
+async function toggleFollow(username) {
+  const res = await fetch(`/profile/${username}/follow/`, {
+    method: 'POST',
+    headers: {'X-CSRFToken': csrf}
+  });
+  const data = await res.json();
+  const btn = document.getElementById('follow-btn');
+  btn.textContent = data.following ? 'Unfollow' : 'Follow';
+  btn.className = data.following ? 'btn btn-ghost' : 'btn btn-gold';
+  btn.style.cssText = 'font-size:13px;padding:8px 20px;';
+  document.getElementById('follower-count').textContent = data.count;
+}
+</script>
+{% endblock %}

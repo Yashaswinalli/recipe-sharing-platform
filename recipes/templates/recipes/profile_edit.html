@@ -1,0 +1,94 @@
+{% extends 'recipes/base.html' %}
+{% block title %}Edit Profile — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .edit-page { padding: 3rem 0; }
+  .edit-page h1 { font-family: 'Playfair Display', serif; font-size: 32px; margin-bottom: 0.5rem; }
+  .form-card { background: rgba(26,18,8,0.6); border: 0.5px solid rgba(212,164,76,0.12); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; }
+  .form-section-title { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 1.2rem; color: #d4a44c; }
+  .avatar-preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-top: 0.8rem; border: 2px solid rgba(212,164,76,0.3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-sm">
+  <div class="edit-page">
+    <h1>Edit Profile</h1>
+    <p class="text-muted mb-3">Update your personal details and bio</p>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="form-card">
+        <p class="form-section-title">Personal Info</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="form-control" placeholder="First name"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="form-control" placeholder="Last name"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" value="{{ form.email.value|default:'' }}" class="form-control"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bio</label>
+          <textarea name="bio" class="form-control" rows="4" placeholder="Tell the world about your cooking style...">{{ form.bio.value|default:'' }}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input type="text" name="location" value="{{ form.location.value|default:'' }}" class="form-control" placeholder="e.g. Mumbai, India"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Website</label>
+            <input type="url" name="website" value="{{ form.website.value|default:'' }}" class="form-control" placeholder="https://..."/>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <p class="form-section-title">Profile Photo</p>
+        {% if form.instance.avatar %}
+          <img src="{{ form.instance.avatar.url }}" class="avatar-preview" id="avatar-preview"/>
+        {% else %}
+          <div style="width:80px;height:80px;border-radius:50%;background:rgba(212,164,76,0.12);border:2px solid rgba(212,164,76,0.3);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:0.8rem;" id="avatar-placeholder">👨‍🍳</div>
+        {% endif %}
+        <input type="file" name="avatar" class="form-control mt-2" accept="image/*" onchange="previewAvatar(this)" style="max-width:300px;"/>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-gold" style="font-size:15px;padding:12px 32px;">Save Changes</button>
+        <a href="{% url 'profile' user.username %}" class="btn btn-ghost" style="font-size:15px;padding:12px 24px;">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewAvatar(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      let img = document.getElementById('avatar-preview');
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'avatar-preview';
+        img.className = 'avatar-preview';
+        const placeholder = document.getElementById('avatar-placeholder');
+        if (placeholder) placeholder.replaceWith(img);
+        else input.parentNode.insertBefore(img, input);
+      }
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

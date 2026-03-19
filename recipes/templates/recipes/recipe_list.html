@@ -1,0 +1,101 @@
+{% extends 'recipes/base.html' %}
+{% block title %}Explore Recipes — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .page-header { padding: 3rem 0 2rem; }
+  .page-header h1 { font-family: 'Playfair Display', serif; font-size: 38px; margin-bottom: 0.5rem; }
+  .filter-bar { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center; margin-bottom: 2rem; }
+  .filter-bar input, .filter-bar select { padding: 8px 14px; background: rgba(26,18,8,0.85); border: 0.5px solid rgba(212,164,76,0.2); border-radius: 8px; color: #f0e8d6; font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; }
+  .filter-bar input::placeholder { color: rgba(240,232,214,0.3); }
+  .filter-bar select option { background: #1a1208; }
+  .filter-btn { padding: 8px 18px; background: #d4a44c; color: #0d0b07; border: none; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .result-count { font-size: 13px; color: rgba(240,232,214,0.4); margin-bottom: 1.5rem; }
+  .empty-state { text-align: center; padding: 4rem 0; }
+  .empty-state p { color: rgba(240,232,214,0.4); margin-top: 1rem; }
+  .cat-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .cat-pills a { padding: 5px 14px; border-radius: 18px; font-size: 12px; border: 0.5px solid rgba(212,164,76,0.2); color: rgba(240,232,214,0.55); transition: all 0.2s; }
+  .cat-pills a:hover, .cat-pills a.active { background: rgba(212,164,76,0.15); border-color: rgba(212,164,76,0.5); color: #d4a44c; }
+  .card { position: relative; }
+  .card-badge { position: absolute; top: 10px; right: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>Explore Recipes</h1>
+    <p class="text-muted" style="font-size:15px;margin-top:0.5rem;">Discover dishes from around the world</p>
+  </div>
+
+  <!-- FILTERS -->
+  <form method="get" class="filter-bar">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search recipes..." style="flex:1;min-width:200px;"/>
+    <select name="difficulty">
+      <option value="">Any difficulty</option>
+      <option value="easy" {% if request.GET.difficulty == 'easy' %}selected{% endif %}>Easy</option>
+      <option value="medium" {% if request.GET.difficulty == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="advanced" {% if request.GET.difficulty == 'advanced' %}selected{% endif %}>Advanced</option>
+    </select>
+    <input type="number" name="max_time" value="{{ request.GET.max_time }}" placeholder="Max time (min)" style="width:150px;"/>
+    <button class="filter-btn" type="submit">Search</button>
+    <a href="{% url 'recipe_list' %}" style="font-size:13px;color:rgba(240,232,214,0.4);padding:8px;">Clear</a>
+  </form>
+
+  <!-- CATEGORIES -->
+  <div class="cat-pills">
+    <a href="{% url 'recipe_list' %}" class="{% if not selected_category %}active{% endif %}">All</a>
+    {% for cat in categories %}
+    <a href="{% url 'recipe_list' %}?category={{ cat.slug }}" class="{% if selected_category == cat.slug %}active{% endif %}">{{ cat.emoji }} {{ cat.name }}</a>
+    {% endfor %}
+  </div>
+
+  <p class="result-count">{{ recipes.paginator.count }} recipe{{ recipes.paginator.count|pluralize }} found</p>
+
+  {% if recipes %}
+  <div class="recipe-grid">
+    {% for recipe in recipes %}
+    <a href="{{ recipe.get_absolute_url }}" class="card">
+      {% if recipe.image %}
+        <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="card-img" style="object-fit:cover;"/>
+      {% else %}
+        <div class="card-img">🍽️</div>
+      {% endif %}
+      <span class="badge badge-gold card-badge">{{ recipe.get_difficulty_display }}</span>
+      <div class="card-body">
+        {% if recipe.category %}<div class="card-tag">{{ recipe.category.emoji }} {{ recipe.category.name }}</div>{% endif %}
+        <div class="card-title">{{ recipe.title }}</div>
+        <div class="card-meta">
+          <span>⏱ {{ recipe.total_time }} min</span>
+          <span>★ {{ recipe.avg_rating }}</span>
+          <span>❤ {{ recipe.like_count }}</span>
+        </div>
+        <div style="font-size:11px;color:rgba(212,164,76,0.8);margin-top:6px;">by {{ recipe.author.username }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- PAGINATION -->
+  {% if recipes.has_other_pages %}
+  <div class="pagination">
+    {% if recipes.has_previous %}
+    <a href="?page={{ recipes.previous_page_number }}&q={{ query }}" class="page-btn">← Prev</a>
+    {% endif %}
+    {% for num in recipes.paginator.page_range %}
+    <a href="?page={{ num }}&q={{ query }}" class="page-btn {% if num == recipes.number %}active{% endif %}">{{ num }}</a>
+    {% endfor %}
+    {% if recipes.has_next %}
+    <a href="?page={{ recipes.next_page_number }}&q={{ query }}" class="page-btn">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <div style="font-size:60px;">🔍</div>
+    <p>No recipes found. Try a different search!</p>
+    <a href="{% url 'recipe_create' %}" class="btn btn-gold mt-3">Share the First One</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

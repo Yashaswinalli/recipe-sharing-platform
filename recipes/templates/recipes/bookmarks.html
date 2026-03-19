@@ -1,0 +1,53 @@
+{% extends 'recipes/base.html' %}
+{% block title %}My Bookmarks — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .page-header { padding: 3rem 0 2rem; }
+  .page-header h1 { font-family: 'Playfair Display', serif; font-size: 34px; margin-bottom: 0.4rem; }
+  .card { position: relative; }
+  .card-badge { position: absolute; top: 10px; right: 10px; }
+  .empty-state { text-align: center; padding: 4rem 0; }
+  .empty-state div { font-size: 60px; margin-bottom: 1rem; }
+  .empty-state p { color: rgba(240,232,214,0.4); margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>🔖 My Bookmarks</h1>
+    <p class="text-muted">Recipes you've saved for later</p>
+  </div>
+
+  {% if recipes %}
+  <div class="recipe-grid">
+    {% for recipe in recipes %}
+    <a href="{{ recipe.get_absolute_url }}" class="card">
+      {% if recipe.image %}
+        <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="card-img" style="object-fit:cover;"/>
+      {% else %}
+        <div class="card-img">🍽️</div>
+      {% endif %}
+      <span class="badge badge-gold card-badge">{{ recipe.get_difficulty_display }}</span>
+      <div class="card-body">
+        {% if recipe.category %}<div class="card-tag">{{ recipe.category.emoji }} {{ recipe.category.name }}</div>{% endif %}
+        <div class="card-title">{{ recipe.title }}</div>
+        <div class="card-meta">
+          <span>⏱ {{ recipe.total_time }} min</span>
+          <span>★ {{ recipe.avg_rating }}</span>
+          <span>❤ {{ recipe.like_count }}</span>
+        </div>
+        <div style="font-size:11px;color:rgba(212,164,76,0.8);margin-top:6px;">by {{ recipe.author.username }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div>🔖</div>
+    <p>No bookmarks yet. Start saving recipes you love!</p>
+    <a href="{% url 'recipe_list' %}" class="btn btn-gold">Explore Recipes</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

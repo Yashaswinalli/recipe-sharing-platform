@@ -1,0 +1,243 @@
+{% extends 'recipes/base.html' %}
+{% block title %}{{ recipe.title }} — RecipeLab{% endblock %}
+{% block extra_css %}
+<style>
+  .detail-hero { padding: 2.5rem 0; }
+  .detail-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem; align-items: start; }
+  @media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } }
+  .recipe-img-big { width: 100%; border-radius: 16px; max-height: 420px; object-fit: cover; }
+  .recipe-img-placeholder { width: 100%; height: 320px; border-radius: 16px; background: linear-gradient(135deg,#2a1f0a,#3d2f0f); display: flex; align-items: center; justify-content: center; font-size: 80px; }
+  .recipe-meta-tags { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0; }
+  .recipe-h1 { font-family: 'Playfair Display', serif; font-size: 36px; line-height: 1.2; margin-bottom: 0.5rem; }
+  .author-line { font-size: 13px; color: rgba(240,232,214,0.5); margin-bottom: 1rem; }
+  .author-line a { color: #d4a44c; }
+  .desc { font-size: 15px; color: rgba(240,232,214,0.7); line-height: 1.7; margin-bottom: 1.5rem; }
+  .action-row { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+  .action-btn { display: flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 24px; border: 0.5px solid rgba(212,164,76,0.3); background: transparent; color: #f0e8d6; font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .action-btn.liked, .action-btn:hover { background: rgba(212,164,76,0.12); border-color: rgba(212,164,76,0.5); color: #d4a44c; }
+  .sidebar-card { background: rgba(26,18,8,0.7); border: 0.5px solid rgba(212,164,76,0.12); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.2rem; }
+  .sidebar-title { font-family: 'Playfair Display', serif; font-size: 18px; margin-bottom: 1rem; }
+  .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 0.5px solid rgba(212,164,76,0.08); font-size: 14px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: rgba(240,232,214,0.5); }
+  .info-val { color: #f0e8d6; font-weight: 500; }
+  .ingredient-item { padding: 8px 0; border-bottom: 0.5px solid rgba(212,164,76,0.08); font-size: 14px; display: flex; gap: 8px; }
+  .ingredient-item:last-child { border-bottom: none; }
+  .ing-qty { color: #d4a44c; font-weight: 500; min-width: 80px; }
+  .step-item { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+  .step-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(212,164,76,0.12); border: 0.5px solid rgba(212,164,76,0.3); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #d4a44c; flex-shrink: 0; }
+  .step-text { font-size: 15px; line-height: 1.6; color: rgba(240,232,214,0.8); padding-top: 6px; }
+  .step-tip { font-size: 12px; color: rgba(212,164,76,0.7); margin-top: 6px; font-style: italic; }
+  .section-h2 { font-family: 'Playfair Display', serif; font-size: 24px; margin: 2rem 0 1rem; }
+  .review-item { padding: 1rem 0; border-bottom: 0.5px solid rgba(212,164,76,0.08); }
+  .review-item:last-child { border-bottom: none; }
+  .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .review-author { font-size: 14px; font-weight: 500; color: #d4a44c; }
+  .review-date { font-size: 12px; color: rgba(240,232,214,0.35); }
+  .review-comment { font-size: 14px; color: rgba(240,232,214,0.7); line-height: 1.6; }
+  .related-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+  @media (max-width: 700px) { .related-grid { grid-template-columns: 1fr 1fr; } }
+  .edit-bar { display: flex; gap: 1rem; margin-bottom: 1rem; }
+  .card { position: relative; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="detail-hero">
+    <!-- breadcrumb -->
+    <p style="font-size:13px;color:rgba(240,232,214,0.35);margin-bottom:1rem;">
+      <a href="{% url 'home' %}" style="color:rgba(240,232,214,0.4);">Home</a> /
+      <a href="{% url 'recipe_list' %}" style="color:rgba(240,232,214,0.4);">Recipes</a> /
+      {{ recipe.title }}
+    </p>
+
+    {% if user == recipe.author %}
+    <div class="edit-bar">
+      <a href="{% url 'recipe_edit' recipe.slug %}" class="btn btn-ghost" style="font-size:13px;padding:7px 16px;">✏️ Edit</a>
+      <a href="{% url 'recipe_delete' recipe.slug %}" class="btn btn-danger" style="font-size:13px;padding:7px 16px;">🗑 Delete</a>
+    </div>
+    {% endif %}
+
+    <div class="detail-grid">
+      <!-- LEFT -->
+      <div>
+        {% if recipe.image %}
+          <img src="{{ recipe.image.url }}" alt="{{ recipe.title }}" class="recipe-img-big"/>
+        {% else %}
+          <div class="recipe-img-placeholder">🍽️</div>
+        {% endif %}
+
+        <h1 class="recipe-h1 mt-3">{{ recipe.title }}</h1>
+        <p class="author-line">by <a href="{% url 'profile' recipe.author.username %}">{{ recipe.author.username }}</a> · {{ recipe.created_at|date:"M d, Y" }}</p>
+
+        <div class="recipe-meta-tags">
+          {% if recipe.category %}<span class="badge badge-gold">{{ recipe.category.emoji }} {{ recipe.category.name }}</span>{% endif %}
+          <span class="badge badge-gold">{{ recipe.get_difficulty_display }}</span>
+          {% if recipe.is_vegan %}<span class="badge badge-green">🌱 Vegan</span>{% endif %}
+          {% if recipe.is_vegetarian %}<span class="badge badge-green">🥦 Vegetarian</span>{% endif %}
+          <span class="badge badge-gold">★ {{ recipe.avg_rating }} ({{ recipe.review_count }} reviews)</span>
+        </div>
+
+        <p class="desc">{{ recipe.description }}</p>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+          {% if user.is_authenticated %}
+          <button class="action-btn {% if is_liked %}liked{% endif %}" id="like-btn" onclick="toggleLike()">
+            ❤️ <span id="like-count">{{ recipe.like_count }}</span> Likes
+          </button>
+          <button class="action-btn {% if is_bookmarked %}liked{% endif %}" id="bookmark-btn" onclick="toggleBookmark()">
+            🔖 {% if is_bookmarked %}Saved{% else %}Save{% endif %}
+          </button>
+          {% else %}
+          <a href="{% url 'login' %}" class="action-btn">❤️ {{ recipe.like_count }} Likes</a>
+          {% endif %}
+        </div>
+
+        <!-- Ingredients -->
+        <h2 class="section-h2">Ingredients</h2>
+        <div style="background:rgba(26,18,8,0.5);border:0.5px solid rgba(212,164,76,0.1);border-radius:12px;padding:1rem 1.5rem;margin-bottom:2rem;">
+          <p style="font-size:13px;color:rgba(240,232,214,0.4);margin-bottom:0.8rem;">Serves {{ recipe.servings }}</p>
+          {% for ing in recipe.ingredients.all %}
+          <div class="ingredient-item">
+            <span class="ing-qty">{{ ing.quantity }} {{ ing.unit }}</span>
+            <span>{{ ing.name }}</span>
+          </div>
+          {% empty %}
+          <p class="text-muted">No ingredients listed.</p>
+          {% endfor %}
+        </div>
+
+        <!-- Steps -->
+        <h2 class="section-h2">Instructions</h2>
+        {% for step in recipe.steps.all %}
+        <div class="step-item">
+          <div class="step-num">{{ step.order }}</div>
+          <div>
+            <p class="step-text">{{ step.instruction }}</p>
+            {% if step.tip %}<p class="step-tip">💡 {{ step.tip }}</p>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted">No steps listed.</p>
+        {% endfor %}
+
+        <!-- Reviews -->
+        <h2 class="section-h2">Reviews</h2>
+
+        {% if user.is_authenticated and not user_review %}
+        <div class="sidebar-card mb-3">
+          <p style="font-size:14px;font-weight:500;margin-bottom:1rem;">Write a Review</p>
+          <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+              <label class="form-label">Rating</label>
+              <select name="rating" class="form-control">
+                {% for i in "12345" %}<option value="{{ i }}">{{ i }} Stars</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Comment</label>
+              <textarea name="comment" class="form-control" rows="3" placeholder="Share your thoughts..."></textarea>
+            </div>
+            <button name="submit_review" type="submit" class="btn btn-gold" style="font-size:13px;padding:8px 20px;">Submit Review</button>
+          </form>
+        </div>
+        {% endif %}
+
+        {% for review in reviews %}
+        <div class="review-item">
+          <div class="review-header">
+            <span class="review-author">{{ review.author.username }}</span>
+            <span class="review-date">{{ review.created_at|date:"M d, Y" }}</span>
+          </div>
+          <div class="stars" style="font-size:14px;margin-bottom:6px;">
+            {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}<span class="stars-empty">★</span>{% endif %}{% endfor %}
+          </div>
+          <p class="review-comment">{{ review.comment }}</p>
+        </div>
+        {% empty %}
+        <p class="text-muted">No reviews yet. Be the first!</p>
+        {% endfor %}
+      </div>
+
+      <!-- SIDEBAR -->
+      <div>
+        <div class="sidebar-card">
+          <p class="sidebar-title">Recipe Info</p>
+          <div class="info-row"><span class="info-label">Prep time</span><span class="info-val">{{ recipe.prep_time }} min</span></div>
+          <div class="info-row"><span class="info-label">Cook time</span><span class="info-val">{{ recipe.cook_time }} min</span></div>
+          <div class="info-row"><span class="info-label">Total time</span><span class="info-val">{{ recipe.total_time }} min</span></div>
+          <div class="info-row"><span class="info-label">Servings</span><span class="info-val">{{ recipe.servings }}</span></div>
+          <div class="info-row"><span class="info-label">Difficulty</span><span class="info-val">{{ recipe.get_difficulty_display }}</span></div>
+        </div>
+
+        <div class="sidebar-card">
+          <p class="sidebar-title">Chef</p>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:1rem;">
+            <div style="width:48px;height:48px;border-radius:50%;background:rgba(212,164,76,0.15);border:1.5px solid rgba(212,164,76,0.4);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;">
+              {% if recipe.author.profile.avatar %}
+              <img src="{{ recipe.author.profile.avatar.url }}" style="width:100%;height:100%;object-fit:cover;"/>
+              {% else %}👨‍🍳{% endif %}
+            </div>
+            <div>
+              <a href="{% url 'profile' recipe.author.username %}" style="font-family:'Playfair Display',serif;font-size:16px;color:#f0e8d6;">{{ recipe.author.get_full_name|default:recipe.author.username }}</a>
+              <p style="font-size:12px;color:rgba(240,232,214,0.4);">{{ recipe.author.recipes.count }} recipes</p>
+            </div>
+          </div>
+          {% if user.is_authenticated and user != recipe.author %}
+          <button class="action-btn" style="width:100%;justify-content:center;" onclick="toggleFollow('{{ recipe.author.username }}')">
+            Follow Chef
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATED -->
+    {% if related %}
+    <h2 class="section-h2 mt-4">You Might Also Like</h2>
+    <div class="related-grid">
+      {% for r in related %}
+      <a href="{{ r.get_absolute_url }}" class="card">
+        {% if r.image %}<img src="{{ r.image.url }}" alt="{{ r.title }}" class="card-img" style="object-fit:cover;"/>{% else %}<div class="card-img">🍽️</div>{% endif %}
+        <div class="card-body">
+          <div class="card-title">{{ r.title }}</div>
+          <div class="card-meta"><span>⏱ {{ r.total_time }} min</span><span>★ {{ r.avg_rating }}</span></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const csrf = '{{ csrf_token }}';
+
+async function toggleLike() {
+  const res = await fetch("{% url 'toggle_like' recipe.slug %}", {method:'POST', headers:{'X-CSRFToken':csrf}});
+  const data = await res.json();
+  const btn = document.getElementById('like-btn');
+  btn.classList.toggle('liked', data.liked);
+  document.getElementById('like-count').textContent = data.count;
+}
+
+async function toggleBookmark() {
+  const res = await fetch("{% url 'toggle_bookmark' recipe.slug %}", {method:'POST', headers:{'X-CSRFToken':csrf}});
+  const data = await res.json();
+  const btn = document.getElementById('bookmark-btn');
+  btn.classList.toggle('liked', data.bookmarked);
+  btn.innerHTML = `🔖 ${data.bookmarked ? 'Saved' : 'Save'}`;
+}
+
+async function toggleFollow(username) {
+  const res = await fetch(`/profile/${username}/follow/`, {method:'POST', headers:{'X-CSRFToken':csrf}});
+  const data = await res.json();
+  event.target.textContent = data.following ? 'Unfollow' : 'Follow Chef';
+}
+</script>
+{% endblock %}
